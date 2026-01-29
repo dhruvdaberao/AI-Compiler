@@ -17,11 +17,9 @@ def index():
     if request.method == 'POST':
         try:
             input_str = request.form.get('input_vector', '')
-            # Parse input
-            vals = [float(x.strip()) for x in input_str.split(',')]
             
-            # Run Pipeline
-            result = pipeline.run_pipeline(vals)
+            # Run Pipeline (let pipeline handle parsing)
+            result = pipeline.run_pipeline(input_str)
             
         except Exception as e:
             result = pipeline.PipelineResult()

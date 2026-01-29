@@ -15,10 +15,57 @@ class PipelineResult:
 
     def log(self, msg):
         self.logs.append(msg)
+        
+    def error(self, msg):
+        self.logs.append(f"ERROR: {msg}")
+        self.is_correct = False
 
-def run_pipeline(input_vector: list) -> PipelineResult:
+def parse_input_vector(input_str: str) -> np.ndarray:
+    """Robustly parses comma-separated input string into a NumPy array."""
+    if not input_str or not input_str.strip():
+        raise ValueError("Input cannot be empty.")
+    
+    # Split by comma first
+    tokens = input_str.split(',')
+    clean_vals = []
+    
+    for token in tokens:
+        token = token.strip()
+        if not token:
+            continue
+        try:
+            # Check for space-separated values within a comma token which implies user error like "0.0 0.1"
+            if ' ' in token:
+                 raise ValueError(f"Invalid token '{token}'. Use commas to separate values.")
+            val = float(token)
+            clean_vals.append(val)
+        except ValueError as e:
+            raise ValueError(f"Could not convert '{token}' to float.")
+            
+    if not clean_vals:
+        raise ValueError("No valid input values found.")
+        
+    return np.array(clean_vals, dtype=np.float32)
+
+def run_pipeline(input_data) -> PipelineResult:
     result = PipelineResult()
     result.log("Initializing Pipeline...")
+    
+    # 0. Input Parsing (if string) or Validation
+    try:
+        user_data = None
+        if isinstance(input_data, str):
+            user_data = parse_input_vector(input_data)
+        elif isinstance(input_data, list):
+            user_data = np.array(input_data, dtype=np.float32)
+        elif isinstance(input_data, np.ndarray):
+            user_data = input_data
+        else:
+            raise ValueError("Unsupported input type")
+            
+    except Exception as e:
+        result.error(f"Input Parsing Failed: {e}")
+        return result
     
     # 1. Build Model
     g = example_models.build_mlp_model()
@@ -29,9 +76,9 @@ def run_pipeline(input_vector: list) -> PipelineResult:
     # Expect input_vector to be list of floats. Target shape [1, 784]
     # We will pad or truncate to match 784 for the demo model
     data = np.zeros((1, 784), dtype=np.float32)
-    user_data = np.array(input_vector, dtype=np.float32).flatten()
-    length = min(len(user_data), 784)
-    data[0, :length] = user_data[:length]
+    flat_user_data = user_data.flatten()
+    length = min(len(flat_user_data), 784)
+    data[0, :length] = flat_user_data[:length]
     
     feed_dict = {"input": data}
     
