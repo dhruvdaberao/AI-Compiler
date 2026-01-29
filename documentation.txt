@@ -1,86 +1,389 @@
-# AI Compiler Exploration Pipeline - Comprehensive Technical Report
 ================================================================================
-**Project Name**: AI Compiler Pipeline
-**Language**: Python 3.x
-**Components**: Compiler Core, Statistics Frontend, CLI
-**Architecture**: End-to-End Compiler (Frontend -> Optimizer -> Lowering -> Codegen)
+AI COMPILER EXPLORATION PIPELINE - DETAILED DOCUMENTATION
+================================================================================
 
-## 1. Executive Summary
-This project is a fully functional, educational implementation of a deep learning compiler pipeline. It demonstrates the complete lifecycle of a neural network model from high-level definition to low-level hardware-aware pseudo-code generation. 
+1. PROBLEM STATEMENT AND SOLUTION
+--------------------------------------------------------------------------------
+Problem:
+Modern Deep Learning frameworks (like PyTorch, TensorFlow) are incredibly complex "black boxes". For students, researchers, and engineers, it is difficult to understand how a high-level model definition (e.g., `nn.Linear`) creates a computational graph, how that graph is optimized, and how it is eventually compiled into executable machine code for CPUs or specialized accelerators (TPUs/GPUs).
 
-It features both a **Command Line Interface (CLI)** and a **Web Frontend (Flask)** to allow users to input tensor values and observe the compilation process in real-time.
+Solution:
+The AI Compiler Exploration Pipeline is a purpose-built, educational, and functional end-to-end compiler stack. It provides a transparent view into every stage of the compilation process for a simple neural network (MLP). It visualizes:
+1. Graph Construction (DAG creation)
+2. Graph Optimization (Constant Folding, Operator Fusion)
+3. Backend Execution (NumPy-based reference)
+4. Intermediate Representation (IR) Generation (Linearized instructions)
+5. Target Code Generation (Simulated C-like CPU code and Accelerator Intrinsics)
 
-## 2. Project Directory Structure
-```text
-AI Compiler Pipeline/
-├── main.py                     # CLI Entry point
-├── requirements.txt            # Dependencies (Flask, NumPy)
-├── documentation.txt           # (This File) Detailed technical documentation
-├── compiler/                   # Core Compiler Package
-│   ├── pipeline.py             # Shared API for CLI and Web
-│   ├── graph.py                # IR1: Graph Data Structures (Node, Edge, DAG)
-│   ├── ops.py                  # Operator Definitions (MatMul, Add, ReLU, etc.)
-│   ├── example_models.py       # Model Zoo (MLP, CNN definitions)
-│   ├── utils.py                # Visualization and debug utilities
-│   ├── passes.py               # Optimization Engine (Fusion, Folding)
-│   ├── ir.py                   # IR2: Linear Intermediate Representation classes
-│   ├── lowering.py             # Translation layer (Graph IR -> Linear IR)
-│   ├── codegen.py              # Backend: Target-specific code generation (CPU/Accelerator)
-│   └── backend.py              # Runtime: Golden reference execution engine (NumPy)
-└── frontend/                   # Web Interface
-    ├── app.py                  # Flask Server
-    └── templates/
-        └── index.html          # UI Template
-```
+This tool bridges the gap between high-level ML concepts and low-level systems programming.
 
-## 3. Detailed Component Analysis
+2. PROJECT STRUCTURE
+--------------------------------------------------------------------------------
+ROOT/
+│
+├── compiler/                 # Core Compiler Logic
+│   ├── __init__.py           # Package initialization
+│   ├── graph.py              # Graph Intermediate Representation (Nodes, Graph, Topological Sort)
+│   ├── ops.py                # Operator definitions (Input, Constant, MatMul, Add, ReLU, Softmax)
+│   ├── passes.py             # Optimization passes (Constant Folding, Fusion)
+│   ├── ir.py                 # Low-level Linear IR definitions (Instructions, Registers)
+│   ├── lowering.py           # Lowers Graph IR -> Linear IR (Register Allocation)
+│   ├── backend.py            # Reference Interpreter (NumPy-based execution)
+│   ├── codegen.py            # Code Generators (CPU C-like, Accelerator Intrinsics)
+│   ├── utils.py              # Utility functions
+│   ├── pipeline.py           # Main Orchestrator (connects all stages)
+│   └── example_models.py     # Model definitions (e.g., Simple MLP)
+│
+├── frontend/                 # Web Interface
+│   ├── app.py                # Flask Server
+│   └── templates/
+│       └── index.html        # Interactive UI (HTML/CSS/Jinja2)
+│
+├── tests.py                  # Unit Tests (Correctness, Robustness)
+├── main.py                   # CLI Entry Point
+├── Procfile                  # Deployment configuration (Render/Heroku)
+├── requirements.txt          # Python dependencies
+└── documentation.txt         # This documentation file
 
-### A. Frontend & API (`frontend/`, `compiler/pipeline.py`)
-The system exposes a unified `Pipeline` class used by both the CLI (`main.py`) and the Web App (`app.py`).
-- **Web Interface**: A Flask-based UI allowing users to input raw tensor values.
-- **Visual Feedback**: Displays the transformation process (Graph Size reduction) and side-by-side Code Generation results.
+3. PIPELINE ARCHITECTURE (HOW IT WORKS)
+--------------------------------------------------------------------------------
+The pipeline follows a standard compiler design:
 
-### B. Core Compiler: Graph & Ops (`compiler.graph`, `compiler.ops`)
-The frontend captures the user's intent as a **Directed Acyclic Graph (DAG)**.
-- **Explicit Graph Construction**: Unlike Autograd systems that trace execution dynamically, this project requires explicit graph building, which is critical for static compiler analysis.
+Stage 1: Frontend (Graph Construction)
+- The user input (tensor) is parsed.
+- A Computational Graph (DAG) is built using `compiler.graph` and `compiler.ops`.
+- Nodes represent operations (MatMul, Add), and edges represent data dependencies.
+- Result: A raw, unoptimized graph (e.g., 11 nodes).
 
-### C. Optimization Engine (`compiler.passes`)
-1.  **Constant Folding**: Identifies sub-graphs where all inputs are static/constant and evaluates them at compile time.
-2.  **Operator Fusion**: Correctly identifies `MatMul -> Add` patterns and replaces them with a fused `Linear` node. The implementation ensures safe graph mutation by carefully managing node references and cleanup.
+Stage 2: Optimization (Middle-end)
+- The graph creates a topological sort of nodes.
+- Pass 1: Constant Folding. Subgraphs depending only on constants are evaluated at compile-time (e.g., pre-calculating weight transformations).
+- Pass 2: Operator Fusion. Patterns like `MatMul` + `Add` are detected and fused into a single `Linear` node. This reduces memory bandwidth and kernel launch overhead in real hardware.
+- Result: An optimized graph (e.g., 9 nodes, ~20% reduction).
 
-### D. Backend: Lowering & Code Generation (`compiler.ir`, `compiler.codegen`)
-Once the graph is optimized, it is "lowered" to a structure closer to hardware.
-- **IR**: A Linear IR (Three-Address Code).
-- **Codegen**:
-    - **CPUCodeGen**: Generates C-like scalar code with nested for-loops.
-    - **AcceleratorCodeGen**: Generates hypothetical "Intrinsic" calls (e.g., `tpu_matmul`).
+Stage 3: Verification (Reference Execution)
+- The compiler includes a Python-based interpreter (`backend.py`) that executes both the Baseline (raw) and Optimized graphs using NumPy.
+- The outputs are compared numerically (tolerance 1e-3) to ensure optimizations didn't break correctness.
 
-## 4. Pipeline Workflow
-1.  **Input**: User provides a numeric vector (via Web UI or CLI).
-2.  **Construction**: Vector is fed into a defined MLP Graph.
-3.  **Baseline Execution**: Graph is executed unoptimized for correctness check.
-4.  **Optimization**: Fusion and Folding passes mutate the graph.
-5.  **Optimized Execution**: New graph is executed.
-6.  **Verification**: Outputs are compared.
-7.  **Codegen**: Target code is generated from the optimized graph.
+Stage 4: Lowering (Backend Start)
+- The Graph IR (Nodes) is lowered to a Linear IR (`compiler.ir`).
+- A Virtual Register Allocator assigns unique registers (e.g., `%1_w1`) to each intermediate result.
+- The graph structure is flattened into a sequential list of instructions.
 
-## 5. Educational Value
-This project maps directly to concepts in modern AI Compilers:
-- **Graph Capture**: Similar to **TorchFX** or **TensorFlow Graph**.
-- **Optimization Passes**: Similar to **LLVM** passes or **TVM Relay** passes.
-- **Codegen**: Demonstrates the complexity gap between "High Level Math" and "Low Level Loops".
+Stage 5: Target Code Generation
+- CPU Codegen: Translates Linear IR into scalar C-like code with explicit loops and memory allocation (`malloc`, `for` loops).
+- Accelerator Codegen: Translates Linear IR into hypothetical Vector/Tensor intrinsics (e.g., `tpu_matmul`, `tpu_load`).
 
-## 6. How to Run
-**CLI Mode**:
-```bash
-python main.py
-```
+4. TECHNOLOGIES USED
+--------------------------------------------------------------------------------
+- Language: Python 3.10+ (Core Logic)
+- Backend Stack: NumPy (Matrix Math), Unittest (Testing)
+- Frontend Stack: Flask (Web Server), Jinja2 (Templating), HTML5/CSS3 (UI)
+- Deployment: Gunicorn, Render/Heroku support
+- Version Control: Git
 
-**Web Mode**:
-```bash
-python frontend/app.py
-```
-Open `http://localhost:8080` in your browser.
+5. CHALLENGES FACED & SOLUTIONS
+--------------------------------------------------------------------------------
+challenge 1: "Ghost Nodes" in Optimization
+- Detail: When fusing `MatMul` + `Add` into `Linear`, the original nodes were removed from the node list but remained connected in the graph structure.
+- Impact: The `topological_sort` algorithm followed edges to these removed nodes, causing the backend to execute them and fail with missing dependencies.
+- Solution: Modified `graph.py:topological_sort` to filter out nodes that are not present in the active `graph.nodes` list, effectively pruning dead code.
+
+Challenge 2: Tensor Batch Dimension Mismatches
+- Detail: The backend processed data as batches `[1, 784]`, returning nested lists `[[0.1, ...]]`.
+- Impact: The frontend template crashed with a 500 TypeError because it expected a flat list for display.
+- Solution: Implemented output flattening in `pipeline.py` to ensure the UI receives a 1D array.
+
+Challenge 3: Generic Code Generation
+- Detail: Mapping high-level ops to low-level C code requires tracking variable names and shapes.
+- Solution: Implemented a `LoweringPass` that maps Graph Nodes to Virtual Registers, carrying metadata (names, shapes) through to the IR instructions.
+
+6. FUTURE SCOPE
+--------------------------------------------------------------------------------
+- Memory Planning: Implement a pass to reuse buffers (liveness analysis) instead of `malloc` for every op.
+- Real Compilation: Output actual LLVM IR or executable binaries.
+- Advanced Ops: Support Conv2D, BatchNorm, and attention mechanisms (Transformers).
+- Quantization: Add an int8 quantization pass to simulate edge deployment.
+
+7. INTERVIEW PREPARATION (50 QUESTIONS & ANSWERS)
+--------------------------------------------------------------------------------
+
+[GENERAL COMPILER CONCEPTS]
+Q1: What is a Computational Graph?
+A: A Directed Acyclic Graph (DAG) where nodes represent mathematical operations and edges represent the flow of data (tensors). It allows frameworks to track dependencies for backpropagation and optimization.
+
+Q2: What is the difference between a Graph IR and a Linear IR?
+A: Graph IR preserves the high-level structure and dependencies (good for optimizations like fusion). Linear IR is a flat sequence of instructions (like Assembly) closer to the hardware execution model.
+
+Q3: Why do we verify the optimized graph against a baseline?
+A: Compiler optimizations must be semantics-preserving. Verification ensures that transforming the graph (e.g., fusion) produces the exact same numerical output as the original.
+
+Q4: What is Topological Sort and why is it needed?
+A: It is an ordering of nodes such that for every dependency A->B, A comes before B. It is essential for sequential Execution so that inputs are ready before an operation runs.
+
+Q5: What is Constant Folding?
+A: An optimization where operations with constant inputs are evaluated at compile time rather than runtime, saving cycles.
+
+Q6: What is Operator Fusion?
+A: Combining multiple operations (e.g., MatMul + Add + ReLU) into a single kernel call. It reduces memory bandwidth (reading/writing to DRAM) and kernel launch overhead.
+
+Q7: What is Lowering?
+A: The process of converting a high-level representation (Graph) into a lower-level one (Linear IR or Assembly) closer to the machine's native language.
+
+Q8: What is Register Allocation?
+A: Assigning infinite virtual variables to a limited set of physical CPU registers. In our pipeline, we use virtual registers (`%0`, `%1`) to represent intermediate values.
+
+Q9: What is Dead Code Elimination?
+A: Removing instructions or nodes that do not affect the final output. Our "Ghost Node" fix was essentially a form of enforcing execution only on live nodes.
+
+Q10: How does a deep learning compiler differ from a GCC/C++ compiler?
+A: DL compilers optimize tensor algebra and dataflow (domain-specific), whereas GCC optimizes scalar logic, loops, and general-purpose memory access.
+
+[PROJECT SPECIFIC]
+Q11: How did you implement the Graph structure?
+A: Used a `Node` class with `inputs` and `outputs` lists, and a `Graph` class that maintains a list of all nodes.
+
+Q12: How does your backend execute the graph?
+A: It iterates through the topologically sorted nodes and dispatches execution to NumPy functions based on `node.op_type`.
+
+Q13: Explain the bug you found with "Ghost Nodes".
+A: The fusion pass removed nodes from the list but didn't break the links. The topo sort traversed these links. I added a filter to check node validity during traversal.
+
+Q14: Why did you choose Flask for the frontend?
+A: Flask is lightweight and integrates seamlessly with Python, allowing the compiler (Python) and UI to share the same runtime.
+
+Q15: How is the 'Input' node handled in your IR?
+A: It is converted to an `ARG` instruction, which simulates loading a pointer from an external source.
+
+Q16: What does the 'Linear' op represent?
+A: It is a fused operation representing `MatMul(x, w) + b`.
+
+Q17: How do you handle shape inference?
+A: In this simplified pipeline, shapes are manually propagated or stored in `attrs`. A production compiler would have a dedicated shape inference pass.
+
+Q18: What is the purpose of `lowering.py`?
+A: It translates the `Graph` object into an `IRProgram` object, creating explicit load/store/compute instructions.
+
+Q19: How did you fix the 500 error?
+A: The backend returned a batch dimension (2D list). I flattened it to a 1D list in `pipeline.py` because the UI expected a single vector.
+
+Q20: What determines the execution order of nodes?
+A: The dependencies (edges) in the graph. `topological_sort` respects these dependencies.
+
+[ALGORITHMS & DATA STRUCTURES]
+Q21: What is the time complexity of Topological Sort?
+A: O(V + E), where V is vertices and E is edges.
+
+Q22: How do you detect a cycle in the graph?
+A: During DFS traversal, if we encounter a node that is currently in the recursion stack (gray node), a cycle exists.
+
+Q23: How does the MatMul + Add fusion algorithm work?
+A: It iterates through nodes. If it finds an 'Add' whose input is a 'MatMul', and that 'MatMul' feeds only this 'Add', it replaces both with a 'Linear' node.
+
+Q24: Why use a list for `graph.nodes` instead of a set?
+A: To maintain a deterministic order of insertion, which helps in debugging and stability, even though a set offers O(1) lookups.
+
+Q25: How would you optimize the fusion pass time complexity?
+A: Instead of iterating strictly, use a use-def chain or a pattern matcher that listens for graph updates.
+
+[SYSTEM DESIGN & SCALABILITY]
+Q26: How would you scale this to support ResNet-50?
+A: Need to implement Conv2D, BatchNorm, and Pool ops. Also need a more robust shape inference engine and memory planner.
+
+Q27: How would you handle dynamic shapes (e.g., varying batch size)?
+A: The compiler would need to generate symbolic code (using `N` instead of `1`) or support Just-In-Time (JIT) compilation specialized for the runtime shape.
+
+Q28: How does this project relate to ONNX?
+A: ONNX is a standard format for saving graphs. This pipeline builds an in-memory graph similar to ONNX but executes and compiles it directly.
+
+Q29: Could this run on a GPU?
+A: We simulates Accelerator codegen. To run for real, we'd need to output CUDA/OpenCL code or use a backend like TVM/Triton.
+
+Q30: Why is Python slower than C++ for this backend?
+A: Python's interpreter overhead and dynamic typing. However, NumPy releases the GIL for heavy math, so it's reasonably fast for this demo.
+
+[ADVANCED TOPICS]
+Q31: What is SSA (Static Single Assignment) form?
+A: An IR property where every variable is assigned exactly once. Our `lowering.py` effectively creates SSA by creating new virtual registers for every output.
+
+Q32: What is Loop Tiling?
+A: An optimization to improve cache locality by breaking large loops into smaller blocks.
+
+Q33: What is Vectorization?
+A: Using SIMD (Single Instruction Multiple Data) instructions (like AVX-512) to process multiple data points in parallel.
+
+Q34: How prevents numerical instability in Softmax?
+A: We use the "Stable Softmax" trick: subtracting the max value from logits before exponentiation to avoid overflow.
+
+Q35: What is Common Subexpression Elimination (CSE)?
+A: Removing duplicate identical operations. Our verification system could be extended to check for this.
+
+Q36: What is a "lowering" in the context of MLIR?
+A: Moving from a dialect like `torch` or `linalg` down to `affine` or `llvm` dialects, making operations more concrete and hardware-specific.
+
+Q37: What is Polyhedral compilation?
+A: A mathematical framework for loop optimization (affine transformations) used in advanced compilers like LLVM (Polly).
+
+Q38: How does PyTorch Eager mode differ from this?
+A: Eager mode builds and runs the graph simultaneously. This pipeline is "Graph Mode" or "Lazy execution": build first, then compile/run.
+
+Q39: What is the benefit of a "Define-by-Run" framework?
+A: Flexibility to use Python control flow (if/else) inside the model, which is harder to capture in a static graph compiler.
+
+Q40: How would you implement multiple backends?
+A: Abstract the `backend.execute` function into an interface `Backend`, with subclasses `NumpyBackend`, `CudaBackend`, etc.
+
+[PERSONAL & BEHAVIORAL]
+Q41: What was the hardest bug you solved?
+A: The "Ghost Node" issue. It was tricky because the code looked correct (nodes removed), but the graph traversal logic (DFS/BFS equivalent) ignored the removal and followed stale pointers.
+
+Q42: Why did you build this?
+A: To demystify the "magic" of `model.compile()`. I wanted to own the stack from basic math to code generation.
+
+Q43: How do you ensure code quality?
+A: Unit tests (`tests.py`) covering edge cases (empty input, invalid tokens) and full system integration tests.
+
+Q44: What did you learn about memory management?
+A: In `codegen.py`, I had to explicitly simulate `malloc` and logical `free` (scope end), realizing how much Python handles for us automatically.
+
+Q45: How did you approach the UI design?
+A: Prioritized clarity. Used distinct sections (Input -> Status -> Stats -> Verification -> Code) to tell the story of the data flow.
+
+Q46: If you had more time, what would you add?
+A: A visualization library (like DOT/Graphviz) to render the graph structure diagrammatically on the frontend.
+
+Q47: How does the pipeline handle errors?
+A: Using a `PipelineResult` object that captures logs and error flags, ensuring the UI always renders a status report instead of crashing 500 (after my fix).
+
+Q48: What is the overhead of the `PipelineResult` object?
+A: Negligible. It mostly stores strings and small lists. It greatly improves debuggability.
+
+Q49: Can this compiler optimize Recurrent Neural Networks (RNNs)?
+A: Currently no, as it assumes a DAG (acyclic). RNNs have cycles. We would need to add support for control flow or unrolling.
+
+Q50: What is the most important takeaway from this project?
+A: That compilation is just a series of data transformations. Graph -> Optimized Graph -> IR -> Code. It's not magic, it's just structured data processing.
 
 ================================================================================
-*Generated by Anti-Gravity AI Compiler Assistant*
+8. SYSTEM ARCHITECTURE DIAGRAM
+================================================================================
+
+                                    +-----------------------+
+                                    |      USER INPUT       |
+                                    | (Vector: 1.0, 0.5...) |
+                                    +-----------+-----------+
+                                                |
+                                                v
++-----------------------+            +----------+----------+
+|    TEST SUITE         |            |  FRONTEND PARSING   |
+| (Correctness Checks)  |            |   (NumPy Parsing)   |
++-----------+-----------+            +----------+----------+
+            |                                   |
+            |                                   v
+            |                      +------------+------------+
+            |                      |   GRAPH CONSTRUCTION    |
+            |                      | (Nodes: Input, Weight)  |
+            +--------------------->| (Ops: MatMul, Add...)   |
+                                   +------------+------------+
+                                                |
+                                                v
+                                   +------------+------------+
+                                   |    GRAPH OPTIMIZER      |
+                                   | 1. Topological Sort     |
+                                   | 2. Constant Folding     |
+                                   | 3. Operator Fusion      |
+                                   +------------+------------+
+                                                |
+                                                v
+                                   +------------+------------+
+                                   |      VERIFICATION       |
+                                   | (Compare Baseline vs    |
+                                   |  Optimized Output)      |
+                                   +------------+------------+
+                                                |
+                                                v
+                                   +------------+------------+
+                                   |        LOWERING         |
+                                   | Graph -> Linear IR      |
+                                   | (Register Allocation)   |
+                                   +------------+------------+
+                                                |
+                                                v
+                       +------------------------+-------------------------+
+                       |                                                  |
+                       v                                                  v
+          +------------+------------+                       +-------------+-------------+
+          |      CPU CODEGEN        |                       |   ACCELERATOR CODEGEN     |
+          | (Generates C-like Loop) |                       | (Generates TPU Intrinsics)|
+          +-------------------------+                       +---------------------------+
+
+
+================================================================================
+9. COMPARISON WITH INDUSTRY COMPILERS (TVM, XLA, MLIR)
+================================================================================
+It is critical for interviews to understand how this simplified project maps to real-world tools.
+
+| Feature               | Our Pipeline                     | TVM (Apache)                     | XLA (Google)                     |
+|-----------------------|----------------------------------|----------------------------------|----------------------------------|
+| **Input Format**      | Custom Python Graph              | Relay / Relax (Functional IR)    | HLO (High Level Optimizer)       |
+| **Optimization**      | Greedy Fusion, Simple Folding    | Machine Learning-based Tuning    | Aggressive Algebraic Simplification |
+| **Lowering**          | Direct IR Mapping                | TIR (Tensor IR) Loops            | LLVM IR                          |
+| **Memory Management** | Simulated `malloc`               | USMP (Unified Static Memory Plan)| Buffer Assignment Pass           |
+| **Backend**           | C-String Simulation              | LLVM, CUDA, Metal, OpenCL        | TPU, GPU, CPU                    |
+| **Target Audience**   | Education / Exploration          | Production Deployment            | TensorFlow/JAX Acceleration      |
+
+KEY DIFFERENCE:
+Real compilers use "Tiling" and "Layout Transformation" (NHWC <-> NCHW) to maximize cache hits. Our compiler assumes a flat memory model for simplicity.
+
+================================================================================
+10. DEEP DIVE: MEMORY MANAGEMENT & TENSORS
+================================================================================
+In a real compiler, memory is the bottleneck. Here is how we (conceptually) handle it vs. how it works in production:
+
+1. **Tensor Storage**:
+   - *Us*: We treat tensors as `float*` pointers.
+   - *Reality*: Tensors are ref-counted objects or "Strided Views" (checking offset, stride, shape) to allow zero-copy slicing.
+
+2. **Buffer Allocation**:
+   - *Us*: We emit `malloc` for every operation result. This is slow (fragmentation, syscall overhead).
+   - *Reality*: Compilers perform "Liveness Analysis" to see which tensors die when. They reuse the same memory block (Arena Allocator) for different tensors that don't overlap in time.
+
+3. **Data Alignment**:
+   - *Us*: No alignment guarantees.
+   - *Reality*: Tensors are aligned to 64-byte boundaries to enable AVX-512 vectorization loads.
+
+================================================================================
+11. ADDITIONAL INTERVIEW QUESTIONS (ADVANCED)
+================================================================================
+
+Q51: Your pipeline is "Eager" construction but "Lazy" execution. Explain.
+A: We build the graph node-by-node immediately (Eager construction like PyTorch), but we don't compute results until `backend.execute` is called (Lazy execution like TensorFlow v1). This hybrid approach is common in modern tracing JITs (e.g., `torch.compile`).
+
+Q52: How would you implement "Backpropagation" in this compiler?
+A: I would add a "Gradient Pass". It would walk the graph from Output -> Input. For every op `Y = f(X)`, it would insert a gradient node `dX = dY * f'(X)`. This doubles the graph size.
+
+Q53: Why do we need an Intermediate Representation (IR)? Why not Graph -> C++ directly?
+A: IR decouples the frontend from the backend. If we want to support a new language (e.g., Rust frontend) or a new hardware (e.g., RISC-V), we only target the IR, not N*M combinations of source/target.
+
+Q54: What is "Kernel Tuning"?
+A: Finding the best parameters (tile size = 32x32 vs 64x64, unroll factor) for a specific hardware. Frameworks like AutoTVM search this space automatically. Our compiler uses fixed "naive" loops.
+
+Q55: Explain "Type Inference" in your compiler.
+A: Currently, we assume everything is `float32`. A real compiler propagates types (int8, float16) through the graph to ensure we don't multiply a float by an int without casting.
+
+Q56: How does the "Fusion" pass actually save time?
+A: Without fusion: Read A, Read B -> Compute -> Write RAM -> Read RAM -> Compute -> Write Result.
+   With fusion: Read A, Read B -> Compute(Compute(.)) -> Write Result.
+   It saves disjoint memory Accesses, which are 100x slower than math ops.
+
+Q57: What happens if the graph has a cycle?
+A: `topological_sort` would fail (or infinite loop depending on implementation). DAG assumption is core to this compiler type.
+
+Q58: How would you debug a "Silent Correction Error" (output is wrong but no crash)?
+A: I would use "Bisect Debugging". Run the graph up to layer N. Check values on CPU vs Accelerator. If match, check layer N+1. The verification step in my pipeline does exactly this by comparing Baseline vs Optimized.
+
+Q59: What is "Shape Propagation"?
+A: Determining the output shape of `MatMul([32, 128], [128, 10])` -> `[32, 10]` statically. My `utils.py` or node attrs handle this manually, but a pass should do it automatically to detect mismatches early.
+
+Q60: Why `numpy.matmul` in the backend?
+A: It serves as the "Golden Reference". We trust NumPy is correct. If our compiler output matches NumPy, our compiler semantics are likely correct.

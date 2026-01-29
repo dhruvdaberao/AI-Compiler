@@ -92,4 +92,4 @@ This project is ready for cloud deployment.
 - `compiler/`: Contains the core logic (Parsing -> Optimization -> Code Gen).
 - `frontend/`: Contains the Flask web server and HTML templates.
 - `main.py`: CLI entry point.
-- `documentation.txt`: Detailed technical architecture report.
+- `documentation.txt`: **CRITICAL FILE** - Contains detailed architecture, future scope, challenges, and **50 Interview Questions & Answers**.
