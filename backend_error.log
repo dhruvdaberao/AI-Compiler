@@ -1,0 +1,5 @@
+
+FAILED Node: add2
+Inputs: ['mm2', 'b2']
+Available: ['input', 'w1', 'b1', 'w2', 'b2', 'mm1', 'add1', 'Fused_add1']
+Error: Node(mm2, op=MatMul)

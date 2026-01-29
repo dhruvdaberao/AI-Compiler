@@ -1,0 +1,56 @@
+# AI Compiler Exploration Pipeline - Documentation
+
+## Overview
+This project implements an end-to-end AI compiler pipeline in Python, demonstrating the transformation of a high-level Neural Network definition into target-aware pseudo-code. The system treats the model as a computational graph, applies graph-level optimizations, lowers it to a linear Intermediate Representation (IR), and performs code generation.
+
+## Pipeline Architecture
+
+### 1. Model Definition & Graph Construction
+**Component**: `compiler.graph`, `compiler.ops`, `compiler.example_models`
+The model is constructed explicitly using a define-by-run API that builds a Directed Acyclic Graph (DAG) of `Node` objects.
+- **Node**: Represents an operation (e.g., `MatMul`) or data (e.g., `Input`, `Constant`).
+- **Graph**: Holds references to nodes and topological sorting utilities.
+
+**Design Decision**: An explicit graph representation was chosen over implicit dynamic tracing (like PyTorch) to facilitate static analysis and transformation passes.
+
+### 2. Graph Optimizations
+**Component**: `compiler.passes`
+Optimization is performed via transformation passes that mutate the graph structure.
+
+- **Constant Folding**: 
+    - *Purpose*: Reduce runtime computation by evaluating subgraphs of constant values at compile time.
+    - *Implementation*: Iterates through the graph; if a node's inputs are all constants, the node is executed, and its result is stored in a new `Constant` node. The original node is removed.
+    
+- **Operator Fusion**:
+    - *Purpose*: Improve memory locality and reduce kernel launch overhead.
+    - *Implementation*: Matches the `MatMul -> Add` pattern and replaces it with a single `Linear` node. Future expansions could fuse `ReLU` (`LinearReLU`).
+    - *Trade-off*: Fusion increases opacity (harder to debug individual ops) but significantly improves performance on hardware by keeping data in registers/cache.
+
+### 3. Intermediate Representation (IR)
+**Component**: `compiler.ir`, `compiler.lowering`
+The optimized graph is lowered into a linear sequence of instructions ("Three-Address Code").
+- **Instruction**: `Result = OpCode(Input1, Input2, ...)`
+- **Registers**: Abstract variables (e.g., `%1`, `%temp_2`).
+- **Design Decision**: The IR is architecture-agnostic. It decouples the frontend (Graph) from the backend (Codegen), allowing M frontends to map to N backends.
+
+### 4. Code Generation
+**Component**: `compiler.codegen`
+Simulates the generation of low-level code for two distinct targets:
+- **CPU**: Generates C-like scalar loops. Demonstrates how tensor operations map to nested iteration spaces.
+- **Accelerator**: Generates pseudo-intrinsics (e.g., `tpu_matmul`). Demonstrates how a compiler targets high-level hardware primitives.
+
+### 5. Runtime & Benchmarking
+**Component**: `compiler.backend`
+A NumPy-based execution engine serves as the "Golden Reference" to verify correctness and estimate performance gains (speedup from reduced graph size, though Python overhead dominates this simulation).
+
+## Performance Trade-offs
+- **Graph Level**: Optimizations like Fusion reduce graph size (node count). In a real C++ runtime, this minimizes dispatcher overhead. In this Python simulation, it reduces the number of NumPy calls.
+- **Memory**: Constant folding increases binary size (storing tensors) but decreases runtime memory allocation.
+
+## Limitations
+- **Simulated Codegen**: The system does not emit executable binaries.
+- **Python Overhead**: Benchmarking in Python measures logic overhead rather than true hardware efficiency.
+- **Limited Ops**: Only supports MLP-style ops (MatMul, Add, ReLU, Softmax).
+
+## Conclusion
+This workflow mirrors the core responsibilities of an AI Compiler Engineer: defining IRs, writing transformation passes, and mapping logical comparison graphs to physical hardware instructions.
