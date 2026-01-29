@@ -86,7 +86,7 @@ def run_pipeline(input_data) -> PipelineResult:
     result.log("Running Baseline Execution...")
     try:
         baseline_out = backend.execute_graph(g, feed_dict)
-        result.baseline_output = baseline_out["softmax"].tolist()
+        result.baseline_output = baseline_out["softmax"][0].tolist()
         result.log("Baseline Execution Successful.")
     except Exception as e:
         result.log(f"Baseline Failed: {e}")
@@ -103,7 +103,7 @@ def run_pipeline(input_data) -> PipelineResult:
     result.log("Running Optimized Execution...")
     try:
         opt_out = backend.execute_graph(g, feed_dict)
-        result.optimized_output = opt_out["softmax"].tolist()
+        result.optimized_output = opt_out["softmax"][0].tolist()
         
         # Verify
         diff = np.abs(np.array(result.baseline_output) - np.array(result.optimized_output)).max()
