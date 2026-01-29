@@ -55,10 +55,14 @@ class Graph:
         # Let's use Kahn's algorithm or simply rely on the fact that we build the graph in order.
         # But for correctness, let's implement a proper sort.
         
+        # Only consider nodes that are actually in the graph
+        valid_nodes = set(self.nodes)
+        
         in_degree = {node: 0 for node in self.nodes}
         for node in self.nodes:
             for out in node.outputs:
-                in_degree[out] = in_degree.get(out, 0) + 1
+                if out in valid_nodes:
+                    in_degree[out] = in_degree.get(out, 0) + 1
         
         queue = [n for n in self.nodes if in_degree[n] == 0]
         result = []
@@ -67,9 +71,10 @@ class Graph:
             node = queue.pop(0)
             result.append(node)
             for out in node.outputs:
-                in_degree[out] -= 1
-                if in_degree[out] == 0:
-                    queue.append(out)
+                if out in valid_nodes:
+                    in_degree[out] -= 1
+                    if in_degree[out] == 0:
+                        queue.append(out)
                     
         return result
 
