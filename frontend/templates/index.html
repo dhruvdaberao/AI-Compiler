@@ -115,7 +115,7 @@
             <h2>2. Pipeline Status</h2>
             <div class="log-box">
                 {% for log in result.logs %}
-                <div style="{{ 'color: #ff3333;' if 'ERROR:' in log else '' }}">> {{ log }}</div>
+                <div class="{{ 'failure' if 'ERROR:' in log else '' }}">> {{ log }}</div>
                 {% endfor %}
             </div>
         </div>
