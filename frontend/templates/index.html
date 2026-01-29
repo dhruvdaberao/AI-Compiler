@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Compiler Exploration Pipeline</title>
+    <style>
+        body { font-family: 'Consolas', 'Monaco', monospace; background-color: #f4f4f4; padding: 20px; color: #333; }
+        .container { max_width: 1000px; margin: 0 auto; background: white; padding: 20px; border: 1px solid #ccc; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+        h1 { border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .section { margin-bottom: 20px; border: 1px solid #ddd; padding: 15px; background: #fafafa; }
+        .section h2 { margin-top: 0; font-size: 1.2em; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        input[type="text"] { width: 100%; padding: 10px; font-family: inherit; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #333; color: white; border: none; cursor: pointer; font-family: inherit; font-size: 1em; }
+        button:hover { background: #555; }
+        pre { background: #eee; padding: 10px; overflow-x: auto; border: 1px solid #ccc; }
+        .success { color: green; font-weight: bold; }
+        .failure { color: red; font-weight: bold; }
+        .log-box { height: 150px; overflow-y: scroll; background: #222; color: #0f0; padding: 10px; font-size: 0.9em; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Compiler Pipeline</h1>
+        <p>End-to-End Exploration System: Graph -> Opt -> IR -> Codegen</p>
+        
+        <div class="section">
+            <h2>1. User Input (Float32 Tensor)</h2>
+            <form method="POST">
+                <label>Enter comma-separated values (First 784 inputs will be used):</label>
+                <input type="text" name="input_vector" value="{{ input_str }}" placeholder="1.0, 2.5, -0.1...">
+                <button type="submit">Compile & Execute</button>
+            </form>
+        </div>
+
+        {% if result %}
+        <div class="section">
+            <h2>2. Pipeline Status</h2>
+            <div class="log-box">
+                {% for log in result.logs %}
+                <div>> {{ log }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="section">
+                <h2>3. Graph Statistics</h2>
+                <p>Initial Nodes: <b>{{ result.graph_nodes_initial }}</b></p>
+                <p>Optimized Nodes: <b>{{ result.graph_nodes_optimized }}</b></p>
+                <p>Reduction: <b>{{ result.graph_nodes_initial - result.graph_nodes_optimized }} nodes</b></p>
+            </div>
+            
+            <div class="section">
+                <h2>4. Verification</h2>
+                <p>Baseline Output (Softmax head):</p>
+                <pre>{{ result.baseline_output | map('round', 4) | join(', ') if result.baseline_output else 'N/A' }}</pre>
+                <p>Optimized Output (Softmax head):</p>
+                <pre>{{ result.optimized_output | map('round', 4) | join(', ') if result.optimized_output else 'N/A' }}</pre>
+                <p>Result: 
+                    {% if result.is_correct %}
+                    <span class="success">PASS (Numerical Matches)</span>
+                    {% else %}
+                    <span class="failure">FAIL (Mismatch)</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>5. Target Code Generation (Simulated)</h2>
+            <h3>Target: CPU (Scalar C-like)</h3>
+            <pre>{{ result.pseudo_code_cpu }}</pre>
+            
+            <h3>Target: Accelerator (Vector Intrinsics)</h3>
+            <pre>{{ result.pseudo_code_accel }}</pre>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

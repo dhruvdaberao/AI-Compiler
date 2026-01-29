@@ -1,0 +1,82 @@
+# Hosting Guide for AI Compiler Pipeline (Render)
+
+## 1. Overview
+Hosting allows this AI Compiler Pipeline to be accessible as a public web application. We use **Render.com** because it offers a generous free tier, automated deployments from GitHub, and simplified Python support.
+
+This setup transforms the local Flask app into a live service reachable via a public URL (e.g., `https://ai-compiler.onrender.com`).
+
+## 2. Pre-Deployment Checklist
+Before deploying, ensure:
+1.  **Git Repository**: Code must be pushed to GitHub.
+2.  **Files Present**:
+    - `Procfile` (Must exist in root, defines startup command)
+    - `requirements.txt` (List of dependencies: Flask, NumPy)
+    - `frontend/app.py` (Must bind to port `os.environ.get("PORT")` and host `0.0.0.0`)
+3.  **Project Structure**:
+    ```
+    /
+    ├── Procfile
+    ├── requirements.txt
+    ├── main.py
+    ├── compiler/
+    └── frontend/
+        └── app.py
+    ```
+
+## 3. Step-by-Step Render Hosting Guide
+
+1.  **Sign Up / Login**
+    - Go to [https://render.com](https://render.com).
+    - Click "Get Started" and sign in with your **GitHub** account.
+
+2.  **Create New Service**
+    - On the Dashboard, click the **"New +"** button.
+    - Select **"Web Service"**.
+
+3.  **Connect Repository**
+    - Render will list your GitHub repositories.
+    - Find `AI-Compiler` (or your repo name) and click **"Connect"**.
+
+4.  **Configure Service**
+    Fill in the following details accurately:
+    - **Name**: `ai-compiler-pipeline` (or unique name)
+    - **Region**: Choose the one closest to you (e.g., Singapore, Frankfurt, Oregon).
+    - **Branch**: `main`
+    - **Root Directory**: `.` (Leave blank / default)
+    - **Runtime**: **Python**
+    - **Build Command**:
+      ```bash
+      pip install -r requirements.txt
+      ```
+    - **Start Command**:
+      ```bash
+      python frontend/app.py
+      ```
+
+5.  **Select Plan**
+    - Choose **"Free"** ($0/month).
+
+6.  **Deploy**
+    - Click **"Create Web Service"**.
+    - Render will start building the environment. You will see logs ("Building...", "Installing dependencies...").
+
+7.  **Access App**
+    - Once the build finishes, you will see "Your service is live".
+    - Click the URL provided at the top left (e.g., `https://ai-compiler-pipeline.onrender.com`).
+    *Note: The Free tier spins down after inactivity. The first request may take 20-50 seconds (Cold Start).*
+
+## 4. Common Errors & Fixes
+- **Application Error / 502 Bad Gateway**:
+    - **Cause**: App didn't bind to the correct port.
+    - **Fix**: Check `frontend/app.py`. It MUST use `port=int(os.environ.get('PORT', 8080))` and `host='0.0.0.0'`.
+- **Module Not Found**:
+    - **Cause**: Dependency missing in `requirements.txt`.
+    - **Fix**: Ensure `flask` and `numpy` are listed.
+- **Build Failed**:
+    - **Cause**: Project structure issue or syntax error.
+    - **Fix**: Check the "Logs" tab in Render dashboard.
+
+## 5. Notes for Interviews
+- **Why Host?**: Demonstrates full-stack capability—taking a mathematical core and wrapping it in a deployable service.
+- **Infrastructure**: "I used a PaaS (Platform as a Service) approach with Render for automated CI/CD from GitHub."
+- **Scalability**: Clarify that this is a demo instance. Production would use Gunicorn/uWSGI instead of the Flask development server.
