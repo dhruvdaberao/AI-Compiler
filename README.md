@@ -93,3 +93,22 @@ This project is ready for cloud deployment.
 - `frontend/`: Contains the Flask web server and HTML templates.
 - `main.py`: CLI entry point.
 - `documentation.txt`: **CRITICAL FILE** - Contains detailed architecture, future scope, challenges, and **50 Interview Questions & Answers**.
+
+## ✨ Features
+- **Comprehensive Pipeline:** Implements a full compiler pipeline from parsing to code generation, enabling experimentation with compiler phases.
+- **Web Interface:** Provides a user-friendly web interface built with Flask for uploading tensor data and viewing compiled output.
+- **Command-line Support:** Offers a CLI entry point (`main.py`) for direct execution and batch processing.
+- **Deployment Ready:** Includes instructions for local network hosting as well as deployment to cloud providers like Render or Heroku.
+- **Educational Resources:** The `documentation.txt` file outlines the architecture, future scope, challenges, and includes 50 interview questions & answers to deepen understanding.
+
+## 🤝 Contributing
+Contributions are welcome! If you'd like to improve this project:
+1. Fork the repository.
+2. Create a new branch for your feature or bug fix.
+3. Commit your changes with descriptive messages.
+4. Open a pull request, detailing what you’ve added or changed.
+
+Please also feel free to open issues for suggestions, questions or bug reports.
+
+## 📄 License
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
